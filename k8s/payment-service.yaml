@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  namespace: acme-banking
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      containers:
+      - name: payment-service
+        image: 850301148750.dkr.ecr.us-east-1.amazonaws.com/idc-dast-demo/payment-service:v1.0.0
+        ports:
+        - containerPort: 3000
+        env:
+        - name: SERVICE_NAME
+          value: "payment-service"
+        - name: FRAUD_SERVICE_URL
+          value: "http://fraud-service.acme-banking.svc.cluster.local/"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service
+  namespace: acme-banking
+spec:
+  type: ClusterIP
+  selector:
+    app: payment-service
+  ports:
+  - port: 80
+    targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: payment-service-ingress
+  namespace: acme-banking
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: payment-service
+            port:
+              number: 80
